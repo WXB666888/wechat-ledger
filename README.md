@@ -17,7 +17,7 @@
 - 图片指纹去重：同一张图重复发不会重复记账
 - 支持「昨天吃饭30」这类补记、`撤销`、`查账` 等指令
 - 每日收支简报 + 定时记账提醒：**发条微信就能改时间**；随时问「今日简报」「本月开销」就回简报，不用改配置、不用重启
-- **无 web 端口、无 docker.sock 挂载**：换绑走命令行脚本，不给系统留后门
+- **无 web 端口、无 docker.sock 挂载**：不给系统留后门
 
 ---
 
@@ -86,8 +86,8 @@ chmod +x scripts/setup.sh
     "rules": { "微信红包": "礼品红包" }     // 自定义关键词->分类名（可选）
   },
   "persons": [
-    { "name": "阿鑫", "tagId": "标签ID", "isPrimary": true,  "keywords": ["我", "老公"] },
-    { "name": "阿惠", "tagId": "标签ID", "isSecondary": true, "keywords": ["老婆", "媳妇"] }
+    { "name": "小明", "tagId": "标签ID", "isPrimary": true,  "keywords": ["我", "老公"] },
+    { "name": "小红", "tagId": "标签ID", "isSecondary": true, "keywords": ["老婆", "媳妇"] }
   ],
   "schedule": {
     "dailyReport": { "enabled": true, "hour": 22, "minute": 30 },
@@ -135,14 +135,20 @@ docker compose logs -f wechat-ledger
 会打印：
 
 ```
-===== 请用「阿鑫」的微信扫码 =====
-阿鑫 二维码链接: https://liteapp.weixin.qq.com/q/...
-等待「阿鑫」扫码...
+===== 请用「小明」的微信扫码 =====
+小明 二维码链接: https://liteapp.weixin.qq.com/q/...
+等待「小明」扫码...
 ```
 
-用对应微信扫码确认即可。两个账号依次绑定。绑定后机器人自动开始监听。
+用对应微信扫码确认即可。每个账号依次绑定，绑定后机器人自动开始监听。
 
-> 后续换绑（换微信、二维码过期）用命令行脚本 `./scripts/rebind.sh`，见下方第五节。
+**扫码绑定的完整步骤和注意事项：**
+
+1. **看日志拿二维码**：机器人为 `config.json` 里 `persons` 中每个未绑定的名字各打印一个二维码。有两种形式——若打印 `二维码链接: https://liteapp.weixin.qq.com/q/...`，把链接复制到手机浏览器打开；若打印 `二维码已保存 data/qrcode_小明.png`，到 `data/` 目录找到这个 png 打开。
+2. **谁的名字用谁的微信扫**：提示「请用『小明』的微信扫码」就用小明的微信扫，别用混了，否则标签会记到别人名下。两个人的二维码会同时出现，分别扫即可。
+3. **确认成功**：扫码确认后日志打印「登录成功！」「扫码成功，开始监听」，绑定状态写进 `data/accounts.json`，以后重启自动加载、不用再扫。
+4. **（关键）让本人发一条消息**：绑定后必须用这个微信号给机器人发一条消息（如「你好」）。机器人只有收到消息才能拿到该账号的推送凭证，否则**收不到每日简报和记账提醒**——这是微信 iLink 的机制，不是 bug。
+5. **二维码过期**：重启容器重新生成——`docker compose restart wechat-ledger`，再看日志拿新码。
 
 ### 6. 验证
 
@@ -179,7 +185,7 @@ curl -s http://你的NAS_IP:39967/api/v1/accounts/list.json -H "Authorization: B
 
 **获取标签 ID**（`tagId`，记账人标记）：
 
-先在 ezBookkeeping 网页里创建标签（设置 → 标签），比如「阿鑫」「阿惠」。然后：
+先在 ezBookkeeping 网页里创建标签（设置 → 标签），比如「小明」「小红」。然后：
 
 ```bash
 curl -s http://你的NAS_IP:39967/api/v1/transaction/tags/list.json -H "Authorization: Bearer $TOKEN" | jq .
@@ -209,7 +215,7 @@ curl -s http://你的NAS_IP:39967/api/v1/transaction/tags/list.json -H "Authoriz
 | `今月简报` / `本月开销` / `本月收支简报` | **随时问本月简报**，直接回给你 |
 | `现在发简报` / `给我发简报` | 主动把今日简报推给两个账号 |
 | `本月花了多少` / `这周花了多少` | 时间范围汇总（按人） |
-| `阿惠花了多少` | 按记账人查（名字按 config 里的配） |
+| `小红花了多少` | 按记账人查（名字按 config 里的配） |
 | `撤销` / `删掉最后一笔` | 删除自己最近一笔 |
 | `查看推送时间` | 看当前简报/提醒时间 |
 | `简报改到23:00` / `晚上十点半发简报` | **改简报时间**，下次到点生效 |
@@ -226,23 +232,7 @@ curl -s http://你的NAS_IP:39967/api/v1/transaction/tags/list.json -H "Authoriz
 
 ---
 
-## 五、换绑微信（命令行脚本）
-
-本版本**没有网页后台**——不给系统留无认证的 web 端口和 docker.sock。换绑用脚本：
-
-```bash
-./scripts/rebind.sh status    # 查看当前绑定了谁
-./scripts/rebind.sh 阿惠      # 只换绑某个账号（自动备份+重启+扫码）
-./scripts/rebind.sh all       # 全部账号重新扫码
-```
-
-执行后看日志 `docker compose logs -f wechat-ledger`，机器人会打印二维码路径或链接，用对应微信扫码即可。脚本会自动把原 `accounts.json` 备份为 `data/accounts.json.bak_rebind`，误操作可恢复。
-
-> **注意**：换绑后要让对方先发一条消息给机器人，机器人才能拿到推送凭证——否则收不到每日简报和记账提醒。这是微信 iLink 的机制，不是 bug。
-
----
-
-## 六、常见问题
+## 五、常见问题
 
 **Q：发消息没反应 / 提示「没识别出金额」？**
 先看 ezBookkeeping 日志：`docker compose logs ezbookkeeping`。如果出现 `failed to request third party api`，是 AI 接口没配好或连不上——检查 `config/ezbookkeeping.ini` 里的 base_url/key/model 是否正确、服务是否可达。如果本地规则命中（充电/打车/吃饭等常见消费），即使 AI 连不上也能正常记账，只有识别不了的才依赖 AI。
@@ -270,12 +260,7 @@ curl -s http://你的NAS_IP:39967/api/v1/transaction/tags/list.json -H "Authoriz
 **Q：必须用公网/DMZ 吗？**
 不需要。整套系统只出站连微信和 AI 接口。机器人和账本之间走 compose 内部网络，别改成公网域名。
 
-**Q：为什么没有换绑网页后台？**
-网页后台需要挂载 docker.sock（容器可操控宿主机 Docker）且通常无认证，是很大的安全隐患。本版本改用命令行脚本换绑，更安全。换绑不是日常操作，敲一行命令完全够用。
-
----
-
-## 七、目录结构
+## 六、目录结构
 
 ```
 wechat-ledger/
@@ -298,16 +283,15 @@ wechat-ledger/
 ├── src/
 │   └── bot.js                  # 机器人源码（多笔拆分 + 本地识别 + 自学习）
 ├── scripts/
-│   ├── setup.sh                # 初始化脚本
-│   └── rebind.sh               # 换绑脚本
+│   └── setup.sh                # 初始化脚本
 └── README.md
 ```
 
 ---
 
-## 八、安全提示
+## 七、安全提示
 
 - `config.json` 和 `config/ezbookkeeping.ini` 含账号密码和 API Key，**不要提交到公开仓库**。本仓库只提供 `.example` 和脱敏 ini。
 - 本版本**不暴露任何管理端口、不挂载 docker.sock**，机器人只出站连接微信和 AI，不给内网留后门。
-- 换绑、重启等操作都需要 SSH 登录 NAS 执行，天然受 SSH 密钥保护。
+- 重启等操作需要 SSH 登录 NAS 执行，天然受 SSH 密钥保护。
 - 建议定期备份 `data/` 和 `ezbookkeeping/data/`。

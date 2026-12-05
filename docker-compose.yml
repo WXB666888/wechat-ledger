@@ -38,4 +38,3 @@ services:
     environment:
       - TZ=Asia/Shanghai
     # 机器人纯出站连接微信，无需暴露端口，也不挂载宿主机 Docker 套接字
-    # 换绑微信用 scripts/rebind.sh（见 README）
