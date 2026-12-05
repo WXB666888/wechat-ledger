@@ -1,0 +1,83 @@
+{
+  "_说明": "微信记账机器人配置文件。复制为 config.json 后按注释填写。带【必填】的项必须修改。",
+  "ezbookkeeping": {
+    "_说明": "ezBookkeeping 账本服务（本 compose 会自动启动，url 保持默认即可）",
+    "url": "http://ezbookkeeping:8080",
+    "loginName": "【必填】你的账本用户名",
+    "password": "【必填】你的账本密码",
+    "sourceAccountId": "【必填】记账默认账户ID（见 README 如何获取）",
+    "timezone": "Asia/Shanghai",
+    "timezoneOffset": "-480"
+  },
+  "persons": [
+    {
+      "_说明": "记账人1（默认账号）。人数不限，复制下面的对象继续加第3、第4人即可",
+      "name": "阿鑫",
+      "tagId": "【选填】账本中对应标签的ID，不填则不打标签",
+      "isPrimary": true,
+      "keywords": [
+        "我",
+        "老公"
+      ]
+    },
+    {
+      "_说明": "记账人2（name 要和微信账号名一致；来自此微信的消息默认记到这个人）",
+      "name": "阿惠",
+      "tagId": "【选填】账本中对应标签的ID，不填则不打标签",
+      "isSecondary": true,
+      "keywords": [
+        "老婆",
+        "媳妇",
+        "夫人",
+        "太太",
+        "爱人"
+      ]
+    }
+  ],
+  "wechat": {
+    "_说明": "微信 iLink 协议地址，一般不用改",
+    "baseUrl": "https://ilinkai.weixin.qq.com"
+  },
+  "ai": {
+    "_说明": "【选填】AI 接口，用于把一句话里的多笔消费拆开（如「晚餐50打车20」拆成两笔各自分类）。留空或不配则按整句识别。可与 ezBookkeeping 的 AI 用同一个接口",
+    "url": "https://api.deepseek.com/v1",
+    "apiKey": "【填了url则必填】你的 AI API Key",
+    "model": "deepseek-chat"
+  },
+  "localRecognition": {
+    "_说明": "本地识别优化（推荐开启）：常见消费用内置关键词规则直接分类，零 AI 调用、秒级返回，AI 挂了也能记账。命中不了才交给 AI。",
+    "enabled": true,
+    "learnEnabled": true,
+    "_learn说明": "learnEnabled=true 时，发「星巴克归到饮料」「刚才那笔改成打车」即可把关键词记进 rules.json（数据目录），以后自动按此分类",
+    "rules": {
+      "_说明": "自定义规则：关键词 -> 账本里的分类名。内置了充电/打车/外卖/奶茶/吃饭/加油/停车/电影等常见词，这里可补充你自己的。注意分类名要和账本里完全一致。",
+      "微信红包": "礼品红包",
+      "房租": "租金贷款"
+    }
+  },
+  "schedule": {
+    "_说明": "默认推送时间，24小时制。也可直接在微信里说「简报改到23:00」「提醒改成12:30和18:00」，改完存到数据目录 schedule.json，优先级高于这里。enabled=false 可默认关闭对应推送",
+    "dailyReport": {
+      "enabled": true,
+      "hour": 22,
+      "minute": 30
+    },
+    "reminders": [
+      {
+        "enabled": true,
+        "hour": 13,
+        "minute": 0
+      },
+      {
+        "enabled": true,
+        "hour": 19,
+        "minute": 0
+      }
+    ]
+  },
+  "messages": {
+    "_说明": "自定义机器人回复文案，可选",
+    "help": "记账小助手已上线 ✅\n发一句话就能记账，比如「中午吃饭花了45」「打车28元」\n也可以直接甩付款截图或小票\n想查账就说「今天花了多少」；随时问「今日简报」「本月开销」就回简报",
+    "greeting": "你好呀～发句话就能记账，比如「吃饭花了45」，也可以直接甩付款截图 👋"
+  }
+}

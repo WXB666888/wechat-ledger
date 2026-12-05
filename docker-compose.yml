@@ -1,0 +1,41 @@
+# 微信 AI 记账机器人 一键部署
+# 用法：
+#   1) cp config.json.example config.json 并填写
+#   2) 编辑 config/ezbookkeeping.ini 填你的 AI 接口
+#   3) docker compose up -d --build
+# 详见 README.md
+
+services:
+  # ========== 账本服务（ezBookkeeping 官方镜像）==========
+  ezbookkeeping:
+    image: mayswind/ezbookkeeping:latest
+    container_name: ezbookkeeping
+    restart: unless-stopped
+    ports:
+      - "${EBK_PORT:-39967}:8080"
+    volumes:
+      # AI 配置（玩家填写 base_url / key / model）
+      - ./config/ezbookkeeping.ini:/ezbookkeeping/conf/ezbookkeeping.ini:ro
+      # 账本数据与附件持久化
+      - ./ezbookkeeping/data:/ezbookkeeping/data
+      - ./ezbookkeeping/storage:/ezbookkeeping/storage
+    environment:
+      - TZ=Asia/Shanghai
+      - PUID=1000
+      - PGID=1000
+
+  # ========== 微信记账机器人 ==========
+  wechat-ledger:
+    build: .
+    image: wechat-ledger:local
+    container_name: wechat-ledger
+    restart: unless-stopped
+    depends_on:
+      - ezbookkeeping
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ./data:/app/data
+    environment:
+      - TZ=Asia/Shanghai
+    # 机器人纯出站连接微信，无需暴露端口，也不挂载宿主机 Docker 套接字
+    # 换绑微信用 scripts/rebind.sh（见 README）
